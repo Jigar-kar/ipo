@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Live IPO & GMP Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="card">
+    <h2>📊 Live IPO & GMP Dashboard</h2>
+
+    <!-- Status Tabs -->
+    <div class="tabs">
+  <button class="tab-btn active" data-status="open">Open IPO</button>
+  <button class="tab-btn" data-status="upcoming">Upcoming IPO</button>
+  <button class="tab-btn" data-status="closed">Allotted IPO</button>
+</div>
+
+<div id="ipo-data"></div>
+
+    <!-- Type Filter -->
+    <div class="filters">
+      <label for="ipo-type">Type:</label>
+      <select id="ipo-type">
+        <option value="">All</option>
+        <option value="EQ">Mainboard (EQ)</option>
+        <option value="SME">SME</option>
+        <option value="DEBT">Debt</option>
+      </select>
+    </div>
+
+    <!-- Data Area -->
+    <div id="ipo-data" class="ipo-data">
+      Loading IPO data...
+    </div>
+
+    <p id="meta-info" class="note"></p>
+    <p id="last-updated" class="note"></p>
+
+    <hr>
+
+    <!-- Optional: Your existing allotment checker can stay here if you want -->
+    <h3>✅ Check IPO Allotment Status</h3>
+
+    <label>Select Registrar</label>
+    <select id="registrar">
+      <option value="kfin">KFinTech</option>
+      <option value="link">Link Intime</option>
+      <option value="big">BigShare</option>
+      <option value="sky">Skyline</option>
+    </select>
+
+    <label>Enter PAN / Application No</label>
+    <input type="text" id="pan" placeholder="Enter PAN or App No">
+
+    <button onclick="checkStatus()">Check Status</button>
+
+    <p class="note">You will be redirected to the official registrar website.</p>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

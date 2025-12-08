@@ -1,0 +1,232 @@
+/* ===== RESET & BASE ===== */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: linear-gradient(to right, #141e30, #243b55);
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;           /* ✅ better for mobile */
+  min-height: 100vh;
+  margin: 0;
+  padding: 10px;                     /* ✅ edge spacing on mobile */
+}
+
+/* ===== MAIN CARD ===== */
+.card {
+  background: #fff;
+  padding: 18px;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 900px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+}
+
+/* ===== HEADINGS ===== */
+h2 {
+  text-align: center;
+  margin: 0 0 14px 0;
+  font-size: 20px;                   /* ✅ smaller for mobile */
+}
+
+/* ===== TABS ===== */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;                   /* ✅ wraps on small screens */
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 10px;                     /* ✅ better tap target */
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  background: #e3f2fd;
+  min-width: 100px;                  /* ✅ prevents too small buttons */
+}
+
+.tab-btn.active {
+  background: #1e88e5;
+  color: #fff;
+}
+
+/* ===== FILTERS ===== */
+.filters {
+  margin-bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;                   /* ✅ stacks on mobile */
+  align-items: center;
+  gap: 8px;
+}
+
+.filters label {
+  margin: 0;
+  font-size: 13px;
+}
+
+#ipo-type {
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+}
+
+/* ===== IPO LIST SCROLL AREA ===== */
+.ipo-data {
+  max-height: 65vh;                  /* ✅ adaptive height */
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+
+/* ===== IPO CARD ===== */
+.ipo-box {
+  background: #f5f7fa;
+  margin: 8px 0;
+  padding: 12px;
+  border-radius: 10px;
+  border-left: 4px solid #1e88e5;
+  font-size: 13px;                   /* ✅ readable on mobile */
+}
+
+/* ===== HEADER INSIDE IPO CARD ===== */
+.ipo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.symbol {
+  font-size: 11px;
+  color: #555;
+}
+
+/* ===== TAGS / BADGES ===== */
+.tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 7px;
+  font-size: 10px;
+  border-radius: 999px;
+  background: #e0e0e0;
+}
+
+.badge-status {
+  background: #ffe0b2;
+}
+
+.badge-gmp {
+  background: #c8e6c9;
+}
+
+.badge-gray {
+  background: #eeeeee;
+}
+
+/* ===== BODY TEXT ===== */
+.ipo-body {
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+.ipo-body p {
+  margin: 3px 0;
+}
+
+/* ===== FOOTER AREA ===== */
+.ipo-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 12px;
+  gap: 6px;
+  flex-wrap: wrap;                   /* ✅ stacks nicely */
+}
+
+.links a {
+  margin-left: 6px;
+  font-size: 12px;
+  text-decoration: none;
+  color: #1e88e5;
+}
+
+/* ===== FORM INPUTS ===== */
+label {
+  display: block;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+select, input {
+  width: 100%;
+  padding: 10px;                    /* ✅ better finger touch */
+  margin-top: 6px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+}
+
+/* ===== BUTTONS ===== */
+button {
+  margin-top: 12px;
+  width: 100%;
+  padding: 12px;                   /* ✅ bigger tap target */
+  background: #1e88e5;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1565c0;
+}
+
+/* ===== SMALL TEXT ===== */
+.note {
+  margin-top: 6px;
+  font-size: 11px;
+  color: gray;
+  text-align: center;
+}
+
+/* ===================================================== */
+/* ✅ ✅ MOBILE EXTRA OPTIMIZATION (Very Small Devices) */
+/* ===================================================== */
+
+@media (max-width: 480px) {
+
+  h2 {
+    font-size: 18px;
+  }
+
+  .tab-btn {
+    font-size: 12px;
+    padding: 9px;
+  }
+
+  .ipo-box {
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .ipo-data {
+    max-height: 60vh;
+  }
+
+  button {
+    font-size: 14px;
+  }
+}
