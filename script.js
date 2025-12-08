@@ -3,91 +3,91 @@ const RAPID_API_KEY = "6da69c857cmsh9d865a68d85ea64p164002jsnfc5eb88b056a";
 const RAPID_API_HOST = "indian-ipos1.p.rapidapi.com";
 const API_BASE = "https://indian-ipos1.p.rapidapi.com";
 
-// ✅ Tab mapping
+// ✅ API ENDPOINTS
 const ENDPOINTS = {
   open: "/open-ipos",
   upcoming: "/upcoming-ipos",
   closed: "/closed-ipos"
 };
 
-let currentStatus = "closed";
-let isLoading = false; // ✅ prevents double calls
+// ✅ STORE ALL DATA SEPARATELY
+let ipoStore = {
+  open: [],
+  upcoming: [],
+  closed: []
+};
 
-// ✅ ✅ SAFE FETCH (NO DOUBLE CALLS)
-async function loadIpos() {
-  if (isLoading) return; // ✅ BLOCK repeated calls
+let currentStatus = "closed";
+let isLoading = false;
+
+// ✅ ✅ FETCH ALL IPOs ONCE
+async function loadAllIposOnce() {
+  if (isLoading) return;
   isLoading = true;
 
   const container = document.getElementById("ipo-data");
-  if (!container) return;
-
-  container.innerHTML = "⏳ Loading LIVE IPO data...";
-
-  const endpoint = ENDPOINTS[currentStatus];
+  container.innerHTML = "⏳ Loading all IPO data...";
 
   try {
-    const res = await fetch(API_BASE + endpoint, {
-      method: "GET",
-      headers: {
-        "X-RapidAPI-Key": RAPID_API_KEY,
-        "X-RapidAPI-Host": RAPID_API_HOST
-      }
-    });
+    // ✅ FETCH ALL THREE IN PARALLEL
+    const [openRes, upcomingRes, closedRes] = await Promise.all([
+      fetch(API_BASE + ENDPOINTS.open, {
+        headers: { "X-RapidAPI-Key": RAPID_API_KEY, "X-RapidAPI-Host": RAPID_API_HOST }
+      }),
+      fetch(API_BASE + ENDPOINTS.upcoming, {
+        headers: { "X-RapidAPI-Key": RAPID_API_KEY, "X-RapidAPI-Host": RAPID_API_HOST }
+      }),
+      fetch(API_BASE + ENDPOINTS.closed, {
+        headers: { "X-RapidAPI-Key": RAPID_API_KEY, "X-RapidAPI-Host": RAPID_API_HOST }
+      })
+    ]);
 
-    const rawText = await res.text();
-    console.log("✅ STATUS:", res.status);
-    console.log("✅ RAW RESPONSE:", rawText);
+    const openData = JSON.parse(await openRes.text());
+    const upcomingData = JSON.parse(await upcomingRes.text());
+    const closedData = JSON.parse(await closedRes.text());
 
-    if (!res.ok) {
-      container.innerHTML = `
-        <p style="color:red;">
-          ❌ API ERROR (${res.status})<br>
-          ${rawText}
-        </p>
-      `;
-      isLoading = false;
-      return;
-    }
+    ipoStore.open = filterUnique(Array.isArray(openData) ? openData : []);
+    ipoStore.upcoming = filterUnique(Array.isArray(upcomingData) ? upcomingData : []);
+    ipoStore.closed = filterUnique(Array.isArray(closedData) ? closedData : []);
 
-    const data = JSON.parse(rawText);
-    renderIpos(Array.isArray(data) ? data : []);
+    // ✅ SHOW DEFAULT TAB
+    renderIpos(ipoStore[currentStatus]);
 
   } catch (err) {
     container.innerHTML = `
       <p style="color:red;">
-        ❌ NETWORK ERROR<br>
+        ❌ Failed to load IPO data<br>
         ${err.message}
       </p>
     `;
   } finally {
-    isLoading = false; // ✅ ALWAYS RESET
+    isLoading = false;
   }
 }
 
-// ✅ ✅ CLEAN RENDER (NO DUPLICATES POSSIBLE)
+// ✅ ✅ REMOVE DUPLICATES FUNCTION
+function filterUnique(ipos) {
+  const map = new Map();
+  ipos.forEach(ip => {
+    const key = `${ip.symbol || ""}_${ip.name || ""}`;
+    if (!map.has(key)) map.set(key, ip);
+  });
+  return [...map.values()];
+}
+
+// ✅ ✅ RENDER FUNCTION
 function renderIpos(ipos) {
   const container = document.getElementById("ipo-data");
-  if (!container) return;
-
-  container.innerHTML = ""; // ✅ HARD CLEAR BEFORE RENDER
+  container.innerHTML = "";
 
   if (!ipos.length) {
     container.innerHTML = "<p>⚠️ No IPOs found.</p>";
     return;
   }
 
-  // ✅ EXTRA DUPLICATE FILTER (by symbol + name)
-  const uniqueMap = new Map();
-  ipos.forEach(ip => {
-    const key = `${ip.symbol || ""}_${ip.name || ""}`;
-    if (!uniqueMap.has(key)) uniqueMap.set(key, ip);
-  });
-
-  const uniqueIpos = [...uniqueMap.values()];
-
   let html = "";
 
-  uniqueIpos.forEach((ipo) => {
+  ipos.forEach((ipo) => {
     const name = ipo.name || "N/A";
     const symbol = ipo.symbol || "—";
     const ipoDate = ipo.ipoDate || "—";
@@ -102,11 +102,7 @@ function renderIpos(ipos) {
     html += `
       <div class="ipo-box">
         <div style="display:flex;align-items:center;gap:10px;">
-          ${
-            logo
-              ? `<img src="${logo}" width="50" height="50" style="border-radius:8px;">`
-              : ""
-          }
+          ${logo ? `<img src="${logo}" width="50" height="50" style="border-radius:8px;">` : ""}
           <div>
             <strong>${name}</strong>
             <div style="font-size:12px;color:#555;">(${symbol})</div>
@@ -124,7 +120,7 @@ function renderIpos(ipos) {
   container.innerHTML = html;
 }
 
-// ✅ ✅ SINGLE TAB CLICK HANDLER (NO MULTIPLE BINDINGS)
+// ✅ ✅ TAB SWITCHING (NO API CALL)
 document.addEventListener("click", (e) => {
   if (!e.target.classList.contains("tab-btn")) return;
 
@@ -133,15 +129,11 @@ document.addEventListener("click", (e) => {
   );
   e.target.classList.add("active");
 
-  const newStatus = e.target.dataset.status;
-
-  if (newStatus !== currentStatus) {   // ✅ ONLY LOAD IF CHANGED
-    currentStatus = newStatus;
-    loadIpos();
-  }
+  currentStatus = e.target.dataset.status;
+  renderIpos(ipoStore[currentStatus]);
 });
 
-// ✅ ✅ SINGLE PAGE LOAD CALL (NO EXTRA CALLS)
+// ✅ ✅ LOAD ONCE ON PAGE LOAD
 document.addEventListener("DOMContentLoaded", () => {
-  loadIpos();
+  loadAllIposOnce();
 });
