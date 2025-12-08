@@ -1,5 +1,5 @@
 // ✅ USE YOUR NEW KEY HERE (DO NOT SHARE IT)
-const RAPID_API_KEY = "6da69c857cmsh9d865a68d85ea64p164002jsnfc5eb88b056a";
+const RAPID_API_KEY = "ee5aff82f1mshd600aa8f98dfccap19a60ejsn2fdbb995ba39";
 const RAPID_API_HOST = "indian-ipos1.p.rapidapi.com";
 const API_BASE = "https://indian-ipos1.p.rapidapi.com";
 
