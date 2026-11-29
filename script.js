@@ -3,12 +3,7 @@ const RAPID_API_KEY = "ee5aff82f1mshd600aa8f98dfccap19a60ejsn2fdbb995ba39";
 const RAPID_API_HOST = "indian-ipos1.p.rapidapi.com";
 const API_BASE = "https://indian-ipos1.p.rapidapi.com";
 
-// ✅ API ENDPOINTS
-const ENDPOINTS = {
-  open: "/open-ipos",
-  upcoming: "/upcoming-ipos",
-  closed: "/closed-ipos"
-};
+const IPO_FEED_PATH = "/";
 const REFRESH_INTERVAL = 5 * 60 * 1000;
 
 // ✅ STORE ALL DATA SEPARATELY
@@ -27,17 +22,17 @@ const STATUS_LABELS = {
   closed: "Closed"
 };
 
-async function fetchIpos(status) {
-  const response = await fetch(API_BASE + ENDPOINTS[status], {
+async function fetchAllIpos() {
+  const response = await fetch(API_BASE + IPO_FEED_PATH, {
     headers: { "X-RapidAPI-Key": RAPID_API_KEY, "X-RapidAPI-Host": RAPID_API_HOST }
   });
   if (!response.ok) {
-    throw new Error(`${STATUS_LABELS[status]} IPO request failed (${response.status})`);
+    throw new Error(`IPO feed request failed (${response.status})`);
   }
 
   const data = await response.json();
   if (!Array.isArray(data)) {
-    throw new Error(`${STATUS_LABELS[status]} IPO response was not a list`);
+    throw new Error("IPO feed response was not a list");
   }
   return filterUnique(data);
 }
@@ -69,15 +64,10 @@ async function loadAllIpos({ background = false } = {}) {
   }
 
   try {
-    const [openData, upcomingData, closedData] = await Promise.all([
-      fetchIpos("open"),
-      fetchIpos("upcoming"),
-      fetchIpos("closed")
-    ]);
-
-    ipoStore.open = openData;
-    ipoStore.upcoming = upcomingData;
-    ipoStore.closed = closedData;
+    const allIpos = await fetchAllIpos();
+    ipoStore.open = allIpos.filter((ipo) => hasIpoStatus(ipo, "open"));
+    ipoStore.upcoming = allIpos.filter((ipo) => hasIpoStatus(ipo, "upcoming"));
+    ipoStore.closed = allIpos.filter((ipo) => hasIpoStatus(ipo, "closed"));
     hasLoadedData = true;
     renderIpos(ipoStore[currentStatus]);
     setRefreshStatus(`Updated ${new Intl.DateTimeFormat("en-IN", {
@@ -114,6 +104,22 @@ function filterUnique(ipos) {
     if (!map.has(key)) map.set(key, ip);
   });
   return [...map.values()];
+}
+
+function hasIpoStatus(ipo, requestedStatus) {
+  const rawStatus = getFirstValue(ipo, ["status", "ipoStatus", "issueStatus"]);
+  const status = normalizeFieldName(rawStatus || "");
+
+  if (requestedStatus === "open") {
+    return status === "active" || (status.includes("open") && !status.includes("upcoming"));
+  }
+  if (requestedStatus === "upcoming") {
+    return status.includes("upcoming") || status === "announced";
+  }
+  return status.startsWith("closed")
+    || status === "listed"
+    || status === "completed"
+    || status === "expired";
 }
 
 // ✅ ✅ RENDER FUNCTION
@@ -365,7 +371,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   const selectedTab = e.target.closest(".tab-btn");
-  if (!selectedTab || !Object.prototype.hasOwnProperty.call(ENDPOINTS, selectedTab.dataset.status)) return;
+  if (!selectedTab || !Object.prototype.hasOwnProperty.call(STATUS_LABELS, selectedTab.dataset.status)) return;
 
   document.querySelectorAll(".tab-btn").forEach((button) => {
     const isActive = button === selectedTab;
