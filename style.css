@@ -150,6 +150,22 @@ h1 {
   line-height: 1.3;
 }
 
+.refresh-meta {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.refresh-meta[data-state="error"] {
+  color: var(--negative);
+}
+
+.board-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .tabs {
   display: flex;
   gap: 4px;
@@ -189,6 +205,34 @@ h1 {
 .tab-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.refresh-btn {
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--secondary);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.refresh-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.refresh-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.refresh-btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 .ipo-list {
@@ -276,7 +320,7 @@ h1 {
 
 .ipo-metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 16px;
   margin-top: 16px;
   padding-top: 14px;
@@ -345,8 +389,12 @@ h1 {
     gap: 16px;
   }
 
-  .tabs {
+  .board-controls {
     width: 100%;
+  }
+
+  .tabs {
+    flex: 1;
   }
 
   .tab-btn {
@@ -384,9 +432,20 @@ h1 {
     padding: 3px;
   }
 
+  .board-controls {
+    gap: 6px;
+  }
+
   .tab-btn {
     min-height: 38px;
+    min-width: 0;
     padding: 7px 5px;
+    font-size: 11px;
+  }
+
+  .refresh-btn {
+    min-height: 42px;
+    padding: 6px 9px;
     font-size: 12px;
   }
 

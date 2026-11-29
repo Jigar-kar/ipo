@@ -9,6 +9,7 @@ const ENDPOINTS = {
   upcoming: "/upcoming-ipos",
   closed: "/closed-ipos"
 };
+const REFRESH_INTERVAL = 5 * 60 * 1000;
 
 // ✅ STORE ALL DATA SEPARATELY
 let ipoStore = {
@@ -19,61 +20,87 @@ let ipoStore = {
 
 let currentStatus = "open";
 let isLoading = false;
+let hasLoadedData = false;
 const STATUS_LABELS = {
   open: "Open",
   upcoming: "Upcoming",
   closed: "Closed"
 };
 
-// ✅ ✅ FETCH ALL IPOs ONCE
-async function loadAllIposOnce() {
+async function fetchIpos(status) {
+  const response = await fetch(API_BASE + ENDPOINTS[status], {
+    headers: { "X-RapidAPI-Key": RAPID_API_KEY, "X-RapidAPI-Host": RAPID_API_HOST }
+  });
+  if (!response.ok) {
+    throw new Error(`${STATUS_LABELS[status]} IPO request failed (${response.status})`);
+  }
+
+  const data = await response.json();
+  if (!Array.isArray(data)) {
+    throw new Error(`${STATUS_LABELS[status]} IPO response was not a list`);
+  }
+  return filterUnique(data);
+}
+
+function setRefreshStatus(text, state = "ready") {
+  const status = document.getElementById("last-updated");
+  status.textContent = text;
+  status.dataset.state = state;
+}
+
+// Refreshes all lists together so each tab reflects the same feed update.
+async function loadAllIpos({ background = false } = {}) {
   if (isLoading) return;
   isLoading = true;
 
   const container = document.getElementById("ipo-data");
+  const refreshButton = document.getElementById("refresh-btn");
+  refreshButton.disabled = true;
+  refreshButton.textContent = "Refreshing";
   container.setAttribute("aria-busy", "true");
-  container.replaceChildren();
-  const loadingMessage = document.createElement("p");
-  loadingMessage.className = "loading-state";
-  loadingMessage.setAttribute("role", "status");
-  loadingMessage.textContent = "Loading IPO data";
-  container.append(loadingMessage);
+  if (!hasLoadedData && !background) {
+    container.replaceChildren();
+    const loadingMessage = document.createElement("p");
+    loadingMessage.className = "loading-state";
+    loadingMessage.setAttribute("role", "status");
+    loadingMessage.textContent = "Loading IPO data";
+    container.append(loadingMessage);
+  }
 
   try {
-    // ✅ FETCH ALL THREE IN PARALLEL
-    const [openRes, upcomingRes, closedRes] = await Promise.all([
-      fetch(API_BASE + ENDPOINTS.open, {
-        headers: { "X-RapidAPI-Key": RAPID_API_KEY, "X-RapidAPI-Host": RAPID_API_HOST }
-      }),
-      fetch(API_BASE + ENDPOINTS.upcoming, {
-        headers: { "X-RapidAPI-Key": RAPID_API_KEY, "X-RapidAPI-Host": RAPID_API_HOST }
-      }),
-      fetch(API_BASE + ENDPOINTS.closed, {
-        headers: { "X-RapidAPI-Key": RAPID_API_KEY, "X-RapidAPI-Host": RAPID_API_HOST }
-      })
+    const [openData, upcomingData, closedData] = await Promise.all([
+      fetchIpos("open"),
+      fetchIpos("upcoming"),
+      fetchIpos("closed")
     ]);
 
-    const openData = JSON.parse(await openRes.text());
-    const upcomingData = JSON.parse(await upcomingRes.text());
-    const closedData = JSON.parse(await closedRes.text());
-
-    ipoStore.open = filterUnique(Array.isArray(openData) ? openData : []);
-    ipoStore.upcoming = filterUnique(Array.isArray(upcomingData) ? upcomingData : []);
-    ipoStore.closed = filterUnique(Array.isArray(closedData) ? closedData : []);
-
-    // ✅ SHOW DEFAULT TAB
+    ipoStore.open = openData;
+    ipoStore.upcoming = upcomingData;
+    ipoStore.closed = closedData;
+    hasLoadedData = true;
     renderIpos(ipoStore[currentStatus]);
-
+    setRefreshStatus(`Updated ${new Intl.DateTimeFormat("en-IN", {
+      hour: "numeric",
+      minute: "2-digit"
+    }).format(new Date())} · auto-refreshes every 5 min`);
   } catch (err) {
-    container.replaceChildren();
-    const errorMessage = document.createElement("p");
-    errorMessage.className = "error-state";
-    errorMessage.setAttribute("role", "alert");
-    errorMessage.textContent = `Failed to load IPO data: ${err.message}`;
-    container.append(errorMessage);
+    if (!hasLoadedData) {
+      container.replaceChildren();
+      const errorMessage = document.createElement("p");
+      errorMessage.className = "error-state";
+      errorMessage.setAttribute("role", "alert");
+      errorMessage.textContent = `Failed to load IPO data: ${err.message}`;
+      container.append(errorMessage);
+    }
+    setRefreshStatus(
+      hasLoadedData ? "Refresh failed · showing last available data" : "Could not load the latest feed",
+      "error"
+    );
   } finally {
     isLoading = false;
     container.setAttribute("aria-busy", "false");
+    refreshButton.disabled = false;
+    refreshButton.textContent = "Refresh";
   }
 }
 
@@ -153,7 +180,23 @@ function renderIpos(ipos) {
       { label: "IPO dates", value: ipoDate },
       { label: "Price band", value: priceRange },
       { label: "Listing date", value: listingDate },
-      { label: "Listing gain", value: listingGain, className: "metric--gain", tone: gainTone }
+      { label: "Listing gain", value: listingGain, className: "metric--gain", tone: gainTone },
+      {
+        label: "Expected GMP",
+        value: formatMarketValue(ipo, [
+          "expectedGmp", "expected_gmp", "gmp", "greyMarketPremium",
+          "grey_market_premium", "greyMarketPremiumValue"
+        ]),
+        className: "metric--gain",
+        tone: "positive"
+      },
+      {
+        label: "Live market price",
+        value: formatMarketValue(ipo, [
+          "liveMarketPrice", "live_market_price", "marketPrice",
+          "market_price", "currentPrice", "current_price", "ltp", "lastTradedPrice"
+        ])
+      }
     ];
 
     fields.forEach((field) => {
@@ -176,9 +219,29 @@ function renderIpos(ipos) {
   });
 }
 
+function formatMarketValue(ipo, keys) {
+  const rawValue = keys.map((key) => ipo[key]).find((value) =>
+    value !== null && value !== undefined && String(value).trim() !== ""
+  );
+  if (rawValue === undefined) return "Not available";
+
+  if (typeof rawValue === "number" && Number.isFinite(rawValue)) {
+    return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(rawValue)}`;
+  }
+  const textValue = String(rawValue).trim();
+  if (/^[+-]?\d+(\.\d+)?$/.test(textValue)) {
+    return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(textValue))}`;
+  }
+  return textValue;
+}
+
 // ✅ ✅ TAB SWITCHING (NO API CALL)
 document.addEventListener("click", (e) => {
   if (!(e.target instanceof Element)) return;
+  if (e.target.closest("#refresh-btn")) {
+    loadAllIpos({ background: hasLoadedData });
+    return;
+  }
   const selectedTab = e.target.closest(".tab-btn");
   if (!selectedTab || !Object.prototype.hasOwnProperty.call(ENDPOINTS, selectedTab.dataset.status)) return;
 
@@ -195,5 +258,6 @@ document.addEventListener("click", (e) => {
 
 // ✅ ✅ LOAD ONCE ON PAGE LOAD
 document.addEventListener("DOMContentLoaded", () => {
-  loadAllIposOnce();
+  loadAllIpos();
+  window.setInterval(() => loadAllIpos({ background: true }), REFRESH_INTERVAL);
 });
