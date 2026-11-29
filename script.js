@@ -56,7 +56,8 @@ async function loadAllIpos({ background = false } = {}) {
   const container = document.getElementById("ipo-data");
   const refreshButton = document.getElementById("refresh-btn");
   refreshButton.disabled = true;
-  refreshButton.textContent = "Refreshing";
+  refreshButton.classList.add("is-refreshing");
+  refreshButton.setAttribute("aria-label", "Refreshing IPO data");
   container.setAttribute("aria-busy", "true");
   if (!hasLoadedData && !background) {
     container.replaceChildren();
@@ -100,7 +101,8 @@ async function loadAllIpos({ background = false } = {}) {
     isLoading = false;
     container.setAttribute("aria-busy", "false");
     refreshButton.disabled = false;
-    refreshButton.textContent = "Refresh";
+    refreshButton.classList.remove("is-refreshing");
+    refreshButton.setAttribute("aria-label", "Refresh IPO data");
   }
 }
 
@@ -131,9 +133,11 @@ function renderIpos(ipos) {
   ipos.forEach((ipo) => {
     const name = ipo.name || "N/A";
     const symbol = ipo.symbol || "—";
-    const ipoDate = ipo.ipoDate || "—";
-    const listingDate = ipo.listingDate || "—";
-    const priceRange = ipo.priceRange || "—";
+    const ipoDate = getIpoDates(ipo);
+    const listingDate = formatDateValue(getFirstValue(ipo, [
+      "listingDate", "listing_date", "expectedListingDate", "listing"
+    ])) || "Not available";
+    const priceRange = getPriceRange(ipo);
     const listingGain = ipo.listingGain === null || ipo.listingGain === undefined
       ? "Not listed"
       : `${ipo.listingGain}%`;
@@ -183,19 +187,13 @@ function renderIpos(ipos) {
       { label: "Listing gain", value: listingGain, className: "metric--gain", tone: gainTone },
       {
         label: "Expected GMP",
-        value: formatMarketValue(ipo, [
-          "expectedGmp", "expected_gmp", "gmp", "greyMarketPremium",
-          "grey_market_premium", "greyMarketPremiumValue"
-        ]),
+        value: formatMarketValue(getGmpValue(ipo)),
         className: "metric--gain",
         tone: "positive"
       },
       {
         label: "Live market price",
-        value: formatMarketValue(ipo, [
-          "liveMarketPrice", "live_market_price", "marketPrice",
-          "market_price", "currentPrice", "current_price", "ltp", "lastTradedPrice"
-        ])
+        value: formatMarketValue(getMarketPrice(ipo))
       }
     ];
 
@@ -219,20 +217,144 @@ function renderIpos(ipos) {
   });
 }
 
-function formatMarketValue(ipo, keys) {
-  const rawValue = keys.map((key) => ipo[key]).find((value) =>
-    value !== null && value !== undefined && String(value).trim() !== ""
-  );
-  if (rawValue === undefined) return "Not available";
+function normalizeFieldName(name) {
+  return String(name).toLowerCase().replace(/[^a-z0-9]/g, "");
+}
 
-  if (typeof rawValue === "number" && Number.isFinite(rawValue)) {
-    return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(rawValue)}`;
+function getFirstValue(record, keys) {
+  if (!record || typeof record !== "object") return undefined;
+  const entries = Object.entries(record);
+
+  for (const wantedKey of keys) {
+    const normalizedWantedKey = normalizeFieldName(wantedKey);
+    for (const [key, value] of entries) {
+      if (normalizeFieldName(key) === normalizedWantedKey
+        && value !== null
+        && value !== undefined
+        && !["", "-", "—", "n/a", "na", "not available", "null", "undefined"]
+          .includes(String(value).trim().toLowerCase())) {
+        return value;
+      }
+    }
   }
+  return undefined;
+}
+
+function formatDateValue(value) {
+  if (value === null || value === undefined || String(value).trim() === "") return "";
+  const text = String(value).trim();
+  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!isoDate) return text;
+
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  }).format(new Date(Number(isoDate[1]), Number(isoDate[2]) - 1, Number(isoDate[3])));
+}
+
+function getIpoDates(ipo) {
+  const directDate = getFirstValue(ipo, [
+    "ipoDate", "ipoDates", "issueDate", "dateRange", "biddingDate"
+  ]);
+  if (directDate !== undefined && typeof directDate !== "object") {
+    return formatDateValue(directDate);
+  }
+
+  const startDate = getFirstValue(ipo, [
+    "startDate", "issueStartDate", "offerStartDate", "biddingStartDate",
+    "bidStartDate", "openDate", "subscriptionStartDate"
+  ]);
+  const endDate = getFirstValue(ipo, [
+    "endDate", "issueEndDate", "offerEndDate", "biddingEndDate",
+    "bidEndDate", "closeDate", "subscriptionEndDate"
+  ]);
+  const formattedStart = formatDateValue(startDate);
+  const formattedEnd = formatDateValue(endDate);
+  if (formattedStart && formattedEnd) return `${formattedStart} – ${formattedEnd}`;
+  return formattedStart || formattedEnd || "Not available";
+}
+
+function getPriceRange(ipo) {
+  const price = getFirstValue(ipo, ["priceRange", "priceBand", "price", "issuePrice"]);
+  if (price !== undefined && typeof price !== "object") {
+    return typeof price === "number" ? formatCurrency(price) : String(price);
+  }
+
+  const priceObject = price && typeof price === "object" ? price : ipo;
+  const minimum = getFirstValue(priceObject, [
+    "minPrice", "minimumPrice", "minOfferPrice", "lowerPrice", "floorPrice", "min", "low"
+  ]);
+  const maximum = getFirstValue(priceObject, [
+    "maxPrice", "maximumPrice", "maxOfferPrice", "upperPrice", "capPrice", "max", "high"
+  ]);
+  if (minimum !== undefined && maximum !== undefined) {
+    return `${formatCurrency(minimum)} – ${formatCurrency(maximum)}`;
+  }
+  if (minimum !== undefined || maximum !== undefined) {
+    return formatCurrency(minimum ?? maximum);
+  }
+  return "Not available";
+}
+
+function getGmpValue(ipo) {
+  const gmp = getFirstValue(ipo, [
+    "expectedGmp", "gmpPrice", "gmpValue", "currentGmp",
+    "greyMarketPremium", "greyMarketPremiumValue", "gmp"
+  ]);
+  if (gmp === undefined || typeof gmp !== "object") return gmp;
+
+  const aggregations = getFirstValue(gmp, ["aggregations", "aggregate", "summary"]);
+  const aggregateValue = getFirstValue(aggregations, [
+    "mean", "average", "median", "mode", "current", "latest", "gmpPrice", "price", "value"
+  ]);
+  if (aggregateValue !== undefined) return aggregateValue;
+
+  const directValue = getFirstValue(gmp, [
+    "expectedGmp", "gmpPrice", "current", "latest", "price", "value"
+  ]);
+  if (directValue !== undefined) return directValue;
+
+  const sources = getFirstValue(gmp, ["sources"]);
+  if (Array.isArray(sources) && sources.length > 0) {
+    return getFirstValue(sources[0], ["gmpPrice", "price", "value"]);
+  }
+  return undefined;
+}
+
+function getMarketPrice(ipo) {
+  const price = getFirstValue(ipo, [
+    "liveMarketPrice", "marketPrice", "currentMarketPrice", "currentPrice",
+    "lastTradedPrice", "lastTradePrice", "latestPrice", "listingPrice",
+    "ltp", "cmp", "sharePrice"
+  ]);
+  if (price !== undefined) {
+    if (typeof price !== "object") return price;
+    const nestedPrice = getFirstValue(price, ["price", "ltp", "lastPrice", "current", "value"]);
+    if (nestedPrice !== undefined) return nestedPrice;
+  }
+
+  const quote = getFirstValue(ipo, ["quote", "marketData", "market"]);
+  return getFirstValue(quote, [
+    "liveMarketPrice", "marketPrice", "currentPrice", "lastTradedPrice", "ltp", "cmp", "price"
+  ]);
+}
+
+function formatCurrency(value) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(value)}`;
+  }
+  const text = String(value).trim();
+  if (/^[+-]?\d+(\.\d+)?$/.test(text)) {
+    return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(text))}`;
+  }
+  return text;
+}
+
+function formatMarketValue(rawValue) {
+  if (rawValue === undefined) return "Not available";
   const textValue = String(rawValue).trim();
-  if (/^[+-]?\d+(\.\d+)?$/.test(textValue)) {
-    return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(textValue))}`;
-  }
-  return textValue;
+  return formatCurrency(textValue);
 }
 
 // ✅ ✅ TAB SWITCHING (NO API CALL)

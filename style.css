@@ -208,16 +208,24 @@ h1 {
 }
 
 .refresh-btn {
-  min-height: 44px;
-  padding: 7px 12px;
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  place-items: center;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
   color: var(--secondary);
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
+  transition: border-color 150ms var(--ease), color 150ms var(--ease), background-color 150ms var(--ease);
+}
+
+.refresh-icon {
+  width: 18px;
+  height: 18px;
 }
 
 .refresh-btn:hover:not(:disabled) {
@@ -233,6 +241,16 @@ h1 {
 .refresh-btn:disabled {
   cursor: wait;
   opacity: 0.65;
+}
+
+.refresh-btn.is-refreshing .refresh-icon {
+  animation: refresh-spin 900ms linear infinite;
+}
+
+@keyframes refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .ipo-list {
@@ -444,9 +462,10 @@ h1 {
   }
 
   .refresh-btn {
-    min-height: 42px;
-    padding: 6px 9px;
-    font-size: 12px;
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
   }
 
   .ipo-list {
@@ -478,5 +497,6 @@ h1 {
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
