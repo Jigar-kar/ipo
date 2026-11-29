@@ -2,33 +2,44 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Live IPO & GMP Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Track upcoming, open, and closed Indian IPOs.">
+  <title>Indian IPO Market</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <main class="dashboard">
+    <header class="site-header">
+      <p class="wordmark"><span class="wordmark-mark" aria-hidden="true">i</span> IPO <span class="wordmark-secondary">market board</span></p>
+      <p class="market-label"><span class="market-indicator" aria-hidden="true"></span> Indian primary market</p>
+    </header>
 
-  <div class="card">
-    <h2>📊 Live IPO & GMP Dashboard</h2>
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Market activity</p>
+        <h1 id="page-title">Indian IPO market</h1>
+        <p class="intro-copy">Offerings moving from upcoming to open and listed.</p>
+      </div>
+    </section>
 
-    <!-- Status Tabs -->
-    <div class="tabs">
-  <button class="tab-btn active" data-status="open">Open IPO</button>
-  <button class="tab-btn" data-status="upcoming">Upcoming IPO</button>
-  <button class="tab-btn" data-status="closed">Allotted IPO</button>
-</div>
+    <section class="board" aria-labelledby="board-title">
+      <header class="board-header">
+        <div>
+          <p class="eyebrow">Primary market</p>
+          <h2 id="board-title">Open IPOs</h2>
+        </div>
+        <div class="tabs" role="group" aria-label="Filter IPOs by status">
+          <button class="tab-btn active" type="button" data-status="open" aria-pressed="true">Open IPOs</button>
+          <button class="tab-btn" type="button" data-status="upcoming" aria-pressed="false">Upcoming</button>
+          <button class="tab-btn" type="button" data-status="closed" aria-pressed="false">Closed</button>
+        </div>
+      </header>
 
-
-
-<div id="ipo-data"></div>
-    
-
-    <p id="meta-info" class="note"></p>
-    <p id="last-updated" class="note"></p>
-
-    <hr>
-
-   
-
+      <div id="ipo-data" class="ipo-list" aria-live="polite" aria-busy="true">
+        <p class="loading-state" role="status">Loading IPO data</p>
+      </div>
+    </section>
+  </main>
   <script src="script.js"></script>
 </body>
 </html>
